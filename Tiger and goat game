@@ -1,0 +1,488 @@
+import pygame
+import sys
+import webbrowser
+import os
+
+pygame.init()
+# Custom fonts
+menu_font = pygame.font.SysFont("Comic Sans MS", 32, bold=True)
+menu_option_font = pygame.font.SysFont("Comic Sans MS", 26)
+popup_font = pygame.font.SysFont("Verdana", 28, bold=True)
+popup_small_font = pygame.font.SysFont("Verdana", 20)
+font = pygame.font.SysFont("Arial", 22)
+
+# Custom colors
+MENU_BG_COLOR = (44, 62, 80)      # dark blue-grey
+MENU_TITLE_COLOR = (241, 196, 15) # yellow
+MENU_OPTION_COLOR = (236, 240, 241) # light grey
+POPUP_BG_COLOR = (52, 152, 219)   # blue
+POPUP_TEXT_COLOR = (255, 255, 255)
+
+# Screen settings
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Bagh-Chal (Tigers and Goats)")
+
+# Colors
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+GOAT_COLOR = (255, 255, 255)
+TIGER_COLOR = (255, 165, 0)
+SELECTED_COLOR = (0, 255, 0)
+BLUE = (0, 102, 204)
+
+# Load background image (only once, use everywhere)
+
+try:
+    
+    tiger_img = pygame.image.load("tiger.png")
+    tiger_img = pygame.transform.scale(tiger_img, (40, 40))
+except Exception as e:
+    print("Warning: tiger.png not found.", e)
+    tiger_img = None
+
+try:
+    goat_img = pygame.image.load("goat.png")
+    goat_img = pygame.transform.scale(goat_img, (40, 40))
+except Exception as e:
+    print("Warning: goat.png not found.", e)
+    goat_img = None
+# Load forest background image
+try:
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    bg_path = os.path.join(script_dir, "forest_bg.jpg")
+    forest_bg = pygame.image.load(bg_path)
+    forest_bg = pygame.transform.scale(forest_bg, (WIDTH, HEIGHT))
+except Exception as e:
+    print("Warning: forest_bg.jpg not found. Using solid background.", e)
+    forest_bg = None
+# At the top, after loading other images:
+try:
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    menu_bg_path = os.path.join(script_dir, "menu_bg.jpg")
+    menu_bg = pygame.image.load(menu_bg_path)
+    menu_bg = pygame.transform.scale(menu_bg, (WIDTH, HEIGHT))
+except Exception as e:
+    print("Warning: menu_bg.jpg not found or failed to load.", e)
+    menu_bg = None
+
+# Sound loading
+try:
+    move_sound = pygame.mixer.Sound("move.wav")
+except Exception as e:
+    print("Warning: move.wav not found.", e)
+    move_sound = None
+
+try:
+    capture_sound = pygame.mixer.Sound("capture.wav")
+except Exception as e:
+    print("Warning: capture.wav not found.", e)
+    capture_sound = None
+
+try:
+    win_sound = pygame.mixer.Sound("win.wav")
+except Exception as e:
+    print("Warning: win.wav not found.", e)
+    win_sound = None
+
+try:
+    click_sound = pygame.mixer.Sound("click.wav")
+except Exception as e:
+    print("Warning: click.wav not found.", e)
+    click_sound = None
+
+def show_menu():
+    while True:
+        if menu_bg:
+            screen.blit(menu_bg, (0, 0))
+        else:
+            screen.fill(MENU_BG_COLOR)  # Use custom menu background color
+
+        title = menu_font.render("Bagh-Chal", True, MENU_TITLE_COLOR)
+        option0 = menu_option_font.render("0 - Show Instructions", True, MENU_OPTION_COLOR)
+        option1 = menu_option_font.render("1 - Play Human vs Human", True, MENU_OPTION_COLOR)
+        option2 = menu_option_font.render("2 - Play vs AI", True, MENU_OPTION_COLOR)
+        option3 = menu_option_font.render("3 - Quit (ESC)", True, MENU_OPTION_COLOR)
+
+        screen.blit(title, (WIDTH//2 - title.get_width()//2, 150))
+        rect0 = option0.get_rect(center=(WIDTH//2, 240))
+        rect1 = option1.get_rect(center=(WIDTH//2, 290))
+        rect2 = option2.get_rect(center=(WIDTH//2, 340))
+        rect3 = option3.get_rect(center=(WIDTH//2, 390))
+        screen.blit(option0, rect0)
+        screen.blit(option1, rect1)
+        screen.blit(option2, rect2)
+        screen.blit(option3, rect3)
+
+        pygame.display.flip()
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                show_message_box("Exiting game.\nPress any key to confirm.")
+                wait_for_key()
+                pygame.quit()
+                sys.exit()
+            if event.type == pygame.KEYDOWN:
+                if event.key in (pygame.K_0, pygame.K_KP0):
+                    if click_sound:
+                        click_sound.play()
+                    show_instruction_popup()
+                elif event.key in (pygame.K_1, pygame.K_KP1):
+                    if click_sound:
+                        click_sound.play()
+                    show_message_box("Starting Human vs Human mode.\nPress any key to continue.")
+                    wait_for_key()
+                    return "human"
+                elif event.key in (pygame.K_2, pygame.K_KP2):
+                    if click_sound:
+                        click_sound.play()
+                    show_message_box("Starting Human vs AI mode.\nPress any key to continue.")
+                    wait_for_key()
+                    return "ai"
+                elif event.key in (pygame.K_3, pygame.K_KP3, pygame.K_ESCAPE):
+                    show_message_box("Exiting game.\nPress any key to confirm.")
+                    wait_for_key()
+                    pygame.quit()
+                    sys.exit()
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                mx, my = event.pos
+                if rect0.collidepoint(mx, my):
+                    if click_sound:
+                        click_sound.play()
+                    show_instruction_popup()
+                elif rect1.collidepoint(mx, my):
+                    if click_sound:
+                        click_sound.play()
+                    show_message_box("Starting Human vs Human mode.\nPress any key to continue.")
+                    wait_for_key()
+                    return "human"
+                elif rect2.collidepoint(mx, my):
+                    show_message_box("Starting Human vs AI mode.\nPress any key to continue.")
+                    wait_for_key()
+                    return "ai"
+                elif rect3.collidepoint(mx, my):
+                    show_message_box("Exiting game.\nPress any key to confirm.")
+                    wait_for_key()
+                    pygame.quit()
+                    sys.exit()
+def draw_pieces():
+    for idx in goat_positions:
+        x, y = BOARD_POS[idx]
+        if goat_img:
+            screen.blit(goat_img, (x - 20, y - 20))
+        else:
+            pygame.draw.circle(screen, GOAT_COLOR, (x, y), 20)
+    for idx in tiger_positions:
+        x, y = BOARD_POS[idx]
+        if tiger_img:
+            screen.blit(tiger_img, (x - 20, y - 20))
+        else:
+            pygame.draw.circle(screen, TIGER_COLOR, (x, y), 20)
+        if selected_piece == idx:
+            pygame.draw.circle(screen, SELECTED_COLOR, (x, y), 24, 4)
+        
+
+def show_message_box(message):
+    box_width, box_height = 520, 180
+    box_x = (WIDTH - box_width) // 2
+    box_y = (HEIGHT - box_height) // 2
+    box_rect = pygame.Rect(box_x, box_y, box_width, box_height)
+
+    # Create a transparent black surface
+    popup_surface = pygame.Surface((box_width, box_height), pygame.SRCALPHA)
+    popup_surface.fill((0, 0, 0, 180))  # RGBA: black with alpha 180/255
+
+    # Draw border on the main screen
+    pygame.draw.rect(screen, MENU_TITLE_COLOR, box_rect, 4, border_radius=16)
+    # Blit the transparent popup
+    screen.blit(popup_surface, (box_x, box_y))
+
+    lines = message.split('\n')
+    for i, line in enumerate(lines):
+        text = popup_font.render(line, True, POPUP_TEXT_COLOR)
+        text_rect = text.get_rect(center=(WIDTH // 2, box_y + 40 + i * 36))
+        screen.blit(text, text_rect)
+    pygame.display.flip()
+
+def show_instruction_popup():
+    box_width, box_height = 600, 320
+    box_x = (WIDTH - box_width) // 2
+    box_y = (HEIGHT - box_height) // 2
+    box_rect = pygame.Rect(box_x, box_y, box_width, box_height)
+    pygame.draw.rect(screen, (39, 174, 96), box_rect, border_radius=18)  # Green
+    pygame.draw.rect(screen, MENU_TITLE_COLOR, box_rect, 4, border_radius=18)
+    lines = [
+        "Bagh-Chal Instructions:",
+        "- 4 Tigers vs 20 Goats",
+        "- Goats placed first, then move",
+        "- Tigers jump to capture goats",
+        "- Goats move to adjacent points",
+        "- Tigers win: 5 goats captured",
+        "- Goats win: All tigers trapped",
+        "",
+        "Press any key to return to menu."
+    ]
+    for i, line in enumerate(lines):
+        if i == 0:
+            text = popup_font.render(line, True, (255,255,255))
+        else:
+            text = popup_small_font.render(line, True, (255,255,255))
+        text_rect = text.get_rect(center=(WIDTH // 2, box_y + 40 + i * 28))
+        screen.blit(text, text_rect)
+    pygame.display.flip()
+    wait_for_key()
+
+def wait_for_key():
+    while True:
+        for event in pygame.event.get():
+            if event.type == pygame.KEYDOWN or event.type == pygame.MOUSEBUTTONDOWN:
+                return
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+def draw_board():
+    # Carrom-style wooden background behind the grid (no corner holes)
+    board_margin = 100  # This matches your grid's starting x/y
+    board_size = 400    # 4 cells * 100px per cell
+    board_rect = pygame.Rect(board_margin, board_margin, board_size, board_size)
+    pygame.draw.rect(screen, (222, 184, 135), board_rect)  # Carrom board color (burlywood)
+    pygame.draw.rect(screen, (139, 69, 19), board_rect, 8)  # Dark brown border
+
+    # (Removed the red center circle)
+
+    # Draw the original grid on top (as before)
+    for i in range(5):
+        for j in range(5):
+            x, y = 100 + j * 100, 100 + i * 100
+            pygame.draw.circle(screen, BLACK, (x, y), 5)
+    for i in range(5):
+        for j in range(5):
+            idx = i*5+j
+            if j < 4:
+                pygame.draw.line(screen, BLACK, BOARD_POS[idx], BOARD_POS[idx + 1], 2)
+            if i < 4:
+                pygame.draw.line(screen, BLACK, BOARD_POS[idx], BOARD_POS[idx + 5], 2)
+
+
+def get_clicked_position(pos):
+    for i, (x, y) in enumerate(BOARD_POS):
+        if (x - pos[0]) ** 2 + (y - pos[1]) ** 2 < 25 ** 2:
+            return i
+    return None
+
+def tiger_can_move_or_jump():
+    for t_idx in tiger_positions:
+        for nidx in ADJACENT[t_idx]:
+            if nidx not in goat_positions and nidx not in tiger_positions:
+                return True
+        for over_idx, landing_idx in JUMPS[t_idx]:
+            if over_idx in goat_positions and landing_idx not in goat_positions and landing_idx not in tiger_positions:
+                return True
+    return False
+
+def get_adjacent_and_jump():
+    adj = {}
+    jump = {}
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1),
+                  (-1, -1), (-1, 1), (1, -1), (1, 1)]
+    for i in range(5):
+        for j in range(5):
+            idx = i * 5 + j
+            adj[idx] = []
+            jump[idx] = []
+            for di, dj in directions:
+                ni, nj = i + di, j + dj
+                if 0 <= ni < 5 and 0 <= nj < 5:
+                    nidx = ni * 5 + nj
+                    adj[idx].append(nidx)
+                    ni2, nj2 = i + 2*di, j + 2*dj
+                    if 0 <= ni2 < 5 and 0 <= nj2 < 5:
+                        nidx2 = ni2 * 5 + nj2
+                        jump[idx].append((nidx, nidx2))
+    return adj, jump
+
+ADJACENT, JUMPS = get_adjacent_and_jump()
+BOARD_POS = [(100 + j * 100, 100 + i * 100) for i in range(5) for j in range(5)]
+goat_positions = []
+tiger_positions = [0, 4, 20, 24]
+goats_placed = 0
+max_goats = 20
+selected_piece = None
+turn = "goat"
+
+def can_move(from_idx, to_idx, piece_type):
+    if to_idx in goat_positions or to_idx in tiger_positions:
+        return False
+    if piece_type == "tiger":
+        return to_idx in ADJACENT[from_idx]
+    elif piece_type == "goat":
+        return to_idx in ADJACENT[from_idx]
+    return False
+
+def can_jump(from_idx, to_idx):
+    for over_idx, landing_idx in JUMPS[from_idx]:
+        if landing_idx == to_idx:
+            if over_idx in goat_positions and landing_idx not in goat_positions and landing_idx not in tiger_positions:
+                return True, over_idx
+    return False, None
+
+
+
+def ai_tiger_move():
+    # Try to jump first
+    for t_idx in tiger_positions:
+        for _, landing_idx in JUMPS[t_idx]:
+            can_j, goat_idx = can_jump(t_idx, landing_idx)
+            if can_j:
+                tiger_positions[tiger_positions.index(t_idx)] = landing_idx
+                goat_positions.remove(goat_idx)
+                return True  # Jump made
+    # Otherwise, make a normal move
+    for t_idx in tiger_positions:
+        for nidx in ADJACENT[t_idx]:
+            if nidx not in goat_positions and nidx not in tiger_positions:
+                tiger_positions[tiger_positions.index(t_idx)] = nidx
+                return False  # Normal move made
+    return False  # No move possible
+# --- Main Game Loop ---
+
+def main():
+    global selected_piece, goats_placed, turn
+    mode = show_menu()
+
+    running = True
+    goat_move_from = None
+    goats_captured = 0
+    winner = None
+    # goat_time_left = 30
+    # tiger_time_left = 30
+    # last_tick = pygame.time.get_ticks()
+
+    while running:
+        # Draw background, board, pieces...
+        if forest_bg:
+            screen.blit(forest_bg, (0, 0))
+        else:
+            screen.fill((222, 184, 135))  # fallback to a burlywood color
+
+        draw_board()
+        draw_pieces()
+
+        # --- Stats box ---
+        stats_box_x = 520
+        stats_box_y = 120
+        stats_box_w = 220
+        stats_box_h = 120
+        stats_box_rect = pygame.Rect(stats_box_x, stats_box_y, stats_box_w, stats_box_h)
+        pygame.draw.rect(screen, (245, 245, 220), stats_box_rect, border_radius=18)
+        pygame.draw.rect(screen, (180, 180, 150), stats_box_rect, 3, border_radius=18)
+        turn_text = font.render(f"Turn: {turn.upper()}", True, BLACK)
+        goats_placed_text = font.render(f"Goats Placed: {goats_placed}/{max_goats}", True, BLACK)
+        goats_died_text = font.render(f"Goats Captured: {goats_captured}", True, BLACK)
+        screen.blit(turn_text, (stats_box_x + 20, stats_box_y + 15))
+        screen.blit(goats_placed_text, (stats_box_x + 20, stats_box_y + 55))
+        screen.blit(goats_died_text, (stats_box_x + 20, stats_box_y + 90))
+
+        # --- Timer logic ---
+        '''current_tick = pygame.time.get_ticks()'''
+
+        # --- Human input handling ---
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                pos = pygame.mouse.get_pos()
+                idx = get_clicked_position(pos)
+
+                if idx is not None and winner is None:
+                    if turn == "goat":
+                        if goats_placed < max_goats:
+                            if idx not in goat_positions and idx not in tiger_positions:
+                                goat_positions.append(idx)
+                                goats_placed += 1
+                                turn = "tiger"
+                                tiger_time_left = 30
+                                last_tick = pygame.time.get_ticks()
+                                if move_sound:
+                                    move_sound.play()
+                        else:
+                            if goat_move_from is None:
+                                if idx in goat_positions:
+                                    goat_move_from = idx
+                            else:
+                                if can_move(goat_move_from, idx, "goat"):
+                                    goat_positions[goat_positions.index(goat_move_from)] = idx
+                                    goat_move_from = None
+                                    turn = "tiger"
+                                    tiger_time_left = 30
+                                    last_tick = pygame.time.get_ticks()
+                                    if move_sound:
+                                        move_sound.play()
+                                elif idx in goat_positions:
+                                    goat_move_from = idx
+                    elif turn == "tiger" and mode == "human":
+                        if selected_piece is None:
+                            if idx in tiger_positions:
+                                selected_piece = idx
+                        else:
+                            if idx == selected_piece:
+                                selected_piece = None
+                            elif can_move(selected_piece, idx, "tiger"):
+                                tiger_positions[tiger_positions.index(selected_piece)] = idx
+                                selected_piece = None
+                                turn = "goat"
+                                goat_time_left = 30
+                                last_tick = pygame.time.get_ticks()
+                                if move_sound:
+                                    move_sound.play()
+                            else:
+                                can_j, goat_idx = can_jump(selected_piece, idx)
+                                if can_j:
+                                    tiger_positions[tiger_positions.index(selected_piece)] = idx
+                                    goat_positions.remove(goat_idx)
+                                    goats_captured += 1
+                                    selected_piece = None
+                                    turn = "goat"
+                                    goat_time_left = 30
+                                    last_tick = pygame.time.get_ticks()
+                                    if capture_sound:
+                                        capture_sound.play()
+                                else:
+                                    selected_piece = None
+
+        # --- AI Tiger Move ---
+        if mode == "ai" and turn == "tiger" and winner is None:
+            jumped = ai_tiger_move()
+            if jumped:
+                goats_captured += 1
+                if capture_sound:
+                    capture_sound.play()
+            else:
+                if move_sound:
+                    move_sound.play()
+            turn = "goat"
+            goat_time_left = 30
+            last_tick = pygame.time.get_ticks()
+
+        pygame.display.flip()
+
+        # --- Win check ---
+        if winner is None:
+            if goats_captured >= 5:
+                winner = "Tigers"
+            elif not tiger_can_move_or_jump():
+                winner = "Goats"
+            if winner:
+                pygame.mixer.stop()
+                if win_sound:
+                    win_sound.play()
+                show_message_box(f"{winner} win!\nPress any key to exit.")
+                wait_for_key()
+                running = False
+# Remove unreachable duplicate win message code here.
+
+
+if __name__ == "__main__":
+    main()
